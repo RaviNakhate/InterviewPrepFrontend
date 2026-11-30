@@ -1,9 +1,11 @@
-import { useState } from "react";
-import { NavLink, Link } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { NavLink, Link, useNavigate } from "react-router-dom";
 import { Flame, Sparkles, User, LogOut, Menu, X } from "lucide-react";
 
 export default function Navbar({ user, onLogout }) {
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const navItems = [
     { path: "/", label: "Home" },
@@ -11,6 +13,46 @@ export default function Navbar({ user, onLogout }) {
     { path: "/about", label: "About Us" },
     { path: "/contact", label: "Contact Us" },
   ];
+
+  
+    useEffect(() => {
+        const fetchProfile = async () => {
+        const token = localStorage.getItem("token");
+        const userId = localStorage.getItem("id");
+  
+        if (!token || !userId) {
+          navigate("/");
+          return;
+        }
+  
+        setLoading(true)
+        try {
+        const response = await fetch(`http://127.0.0.1:8000/api/profile/${userId}`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          }
+        });
+        const data = await response.json();
+  
+        if (!response.ok) {
+          setError(data.detail);
+          throw new Error(data.detail || "Failed to send message.");
+        }
+  
+        onUpdateUser(data);
+  
+      } catch (error) {
+        console.error("Contact API Error:", error);
+      } finally {
+            setLoading(false);
+      }
+      };
+  
+      fetchProfile();
+    }, [user]);
+
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/90 backdrop-blur-md">
@@ -51,7 +93,7 @@ export default function Navbar({ user, onLogout }) {
 
         {/* Right Side: Profile Link or Register/Login */}
         <div className="hidden items-center gap-3 md:flex">
-          {user ? (
+          {user?.token ? (
             <>
               <NavLink
                 to="/profile"
@@ -77,7 +119,7 @@ export default function Navbar({ user, onLogout }) {
             </>
           ) : (
             <Link
-              to="/auth"
+              to="/register"
               className="flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:bg-indigo-500"
             >
               <Sparkles className="h-4 w-4" />
@@ -116,7 +158,7 @@ export default function Navbar({ user, onLogout }) {
             </NavLink>
           ))}
 
-          {user ? (
+          {user?.token ? (
             <div className="flex flex-col gap-2 pt-2">
               <Link
                 to="/profile"
@@ -139,7 +181,7 @@ export default function Navbar({ user, onLogout }) {
             </div>
           ) : (
             <Link
-              to="/auth"
+              to="/register"
               onClick={() => setMobileOpen(false)}
               className="block w-full rounded-xl bg-indigo-600 py-2.5 text-center text-sm font-semibold text-white"
             >

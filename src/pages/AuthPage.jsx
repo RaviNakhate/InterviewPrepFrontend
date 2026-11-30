@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Flame, Mail, Lock, User, Eye, EyeOff, AlertCircle } from "lucide-react";
+import { Flame, Mail, Lock, User, Eye, EyeOff, AlertCircle, KeyRound,
+  CheckCircle2,
+  Send, } from "lucide-react";
 
 export default function AuthPage({ onAuthSuccess }) {
   const [isRegister, setIsRegister] = useState(false);
@@ -8,6 +10,52 @@ export default function AuthPage({ onAuthSuccess }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+
+  // OTP states for registration
+  const [otpInput, setOtpInput] = useState("");
+  const [generatedOtp, setGeneratedOtp] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [otpMessage, setOtpMessage] = useState("");
+
+  const resetOtpState = () => {
+    setOtpInput("");
+    setGeneratedOtp("");
+    setOtpSent(false);
+    setOtpVerified(false);
+    setOtpMessage("");
+  };
+
+  const handleSendOtp = () => {
+    setError("");
+    setOtpMessage("");
+
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail.endsWith("@gmail.com")) {
+      setError("Please enter a valid @gmail.com address before sending OTP.");
+      return;
+    }
+
+    // Generate 6-digit OTP (will connect to FastAPI / SMTP in Phase 2)
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    setGeneratedOtp(code);
+    setOtpSent(true);
+    setOtpVerified(false);
+    setOtpInput("");
+    setOtpMessage(`OTP sent to ${trimmedEmail} (Demo OTP: ${code})`);
+  };
+
+  const handleVerifyOtp = () => {
+    setError("");
+    if (otpInput.trim() !== generatedOtp) {
+      setError("Invalid OTP. Please enter the 6-digit code sent to your Gmail.");
+      return;
+    }
+
+    setOtpVerified(true);
+    setOtpMessage("Gmail verified successfully!");
+  };
+
 
   const handleGmailSubmit = (e) => {
     e.preventDefault();
@@ -110,6 +158,14 @@ export default function AuthPage({ onAuthSuccess }) {
           </div>
         )}
 
+        {/* OTP Status Info */}
+        {otpMessage && isRegister && (
+          <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-300">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <span>{otpMessage}</span>
+          </div>
+        )}
+
         {/* Gmail / Password Form */}
         <form onSubmit={handleGmailSubmit} className="space-y-4">
           {isRegister && (
@@ -129,20 +185,75 @@ export default function AuthPage({ onAuthSuccess }) {
             </div>
           )}
 
+          {/* Gmail Address + Send OTP Button in Register Mode */}
           <div>
             <label className="block text-xs font-medium text-slate-300">Gmail Address</label>
-            <div className="relative mt-1">
-              <Mail className="absolute top-3 left-3.5 h-4 w-4 text-slate-500" />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="yourname@gmail.com"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pr-4 pl-10 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
-              />
+            <div className="mt-1 flex gap-2">
+              <div className="relative flex-1">
+                <Mail className="absolute top-3 left-3.5 h-4 w-4 text-slate-500" />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (otpSent || otpVerified) resetOtpState();
+                  }}
+                  placeholder="yourname@gmail.com"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pr-4 pl-10 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+                />
+              </div>
+
+              {isRegister && (
+                <button
+                  type="button"
+                  onClick={handleSendOtp}
+                  disabled={otpSent || otpVerified}
+                  className="flex shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  Send OTP
+                </button>
+              )}
             </div>
           </div>
+
+          {/* OTP Input Box & Verify OTP Button (Appears after Send OTP is clicked) */}
+          {isRegister && otpSent && (
+            <div>
+              <label className="block text-xs font-medium text-slate-300">
+                Enter 6-Digit OTP
+              </label>
+              <div className="mt-1 flex gap-2">
+                <div className="relative flex-1">
+                  <KeyRound className="absolute top-3 left-3.5 h-4 w-4 text-slate-500" />
+                  <input
+                    type="text"
+                    maxLength={6}
+                    disabled={otpVerified}
+                    value={otpInput}
+                    onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ""))}
+                    placeholder="Enter 6-digit OTP"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pr-4 pl-10 text-sm tracking-widest text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none disabled:opacity-60"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleVerifyOtp}
+                  disabled={otpVerified || otpInput.length < 6}
+                  className={`flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold text-white transition ${
+                    otpVerified
+                      ? "bg-emerald-600/30 text-emerald-300 border border-emerald-500/40"
+                      : "bg-indigo-600 hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  }`}
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {otpVerified ? "Verified" : "Verify OTP"}
+                </button>
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-medium text-slate-300">Password</label>

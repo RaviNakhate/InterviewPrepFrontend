@@ -6,48 +6,85 @@ import HomePage from "./pages/HomePage";
 import ProgressPage from "./pages/ProgressPage";
 import AboutPage from "./pages/AboutPage";
 import ContactPage from "./pages/ContactPage";
-import AuthPage from "./pages/AuthPage";
 import ProfilePage from "./pages/ProfilePage";
 import NotFoundPage from "./pages/NotFoundPage";
 import InterviewRoomPage from "./pages/InterviewRoomPage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 
 export default function App() {
   const navigate = useNavigate();
 
   // Persist user across page reloads
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem("interviewprep_user");
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
-  });
+ const [user, setUser] = useState(() => {
+  const token = localStorage.getItem("token");
 
-  const [selectedRole, setSelectedRole] = useState("Python & FastAPI Developer");
+  if (!token) return null;
 
-  useEffect(() => {
-    if (user) {
-      localStorage.setItem("interviewprep_user", JSON.stringify(user));
-    } else {
-      localStorage.removeItem("interviewprep_user");
-    }
-  }, [user]);
+  return {
+    token,
+    id: localStorage.getItem("id"),
+    name: localStorage.getItem("name"),
+    email: localStorage.getItem("email"),
+    experience: localStorage.getItem("experience"),
+    skills: localStorage.getItem("skills"),
+  };
+});
 
-  const handleStartInterview = (role) => {
+const [selectedRole, setSelectedRole] = useState("Python & FastAPI Developer");
+
+
+const handleStartInterview = (role) => {
     setSelectedRole(role);
     navigate("/interview");
   };
 
+
   const handleAuthSuccess = (userData) => {
-    setUser(userData);
-    navigate("/profile");
+  const userDetails = {
+    ...userData.user,
+    token: userData.token,
   };
 
-  const handleLogout = () => {
-    setUser(null);
-    navigate("/login");
-  };
+  localStorage.setItem("token", userDetails.token);
+  localStorage.setItem("id", userDetails.id);
+  localStorage.setItem("name", userDetails.name);
+  localStorage.setItem("email", userDetails.email);
+  localStorage.setItem("experience", userDetails.experience);
+  localStorage.setItem("skills", userDetails.skills || "");
+
+  setUser(userDetails);
+  navigate("/");
+};
+
+  const handleUpdate = (userData) => {
+  const updatedUser = { ...user, ...userData };
+
+  localStorage.setItem("name", userData.name);
+  localStorage.setItem("email", userData.email);
+  localStorage.setItem("experience", userData.experience);
+  localStorage.setItem("skills", userData.skills || "");
+
+  setUser(updatedUser);
+};
+
+ const handleLogout = () => {
+  ["token", "id", "name", "email", "experience", "skills"].forEach(
+    (key) => localStorage.removeItem(key)
+  );
+
+  setUser(null);
+  navigate("/");
+};
+
+/* useEffect(() => {
+  if (user?.token) {
+    localStorage.setItem("interviewprep_user", JSON.stringify(user));
+  } else {
+    localStorage.removeItem("interviewprep_user");
+  }
+}, [user]); */
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-white">
@@ -65,22 +102,15 @@ export default function App() {
             element={<AboutPage onStartInterview={handleStartInterview} />}
           />
           <Route path="/contact" element={<ContactPage />} />
-          <Route
-            path="/auth"
-            element={
-              user ? (
-                <Navigate to="/profile" replace />
-              ) : (
-                <AuthPage onAuthSuccess={handleAuthSuccess} />
-              )
-            }
-          />
+          <Route path="/login" element={<LoginPage onAuthSuccess={handleAuthSuccess} />} />
+        <Route path="/register" element={<RegisterPage onAuthSuccess={handleAuthSuccess} />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route
             path="/profile"
             element={
               <ProfilePage
                 user={user}
-                onUpdateUser={setUser}
+                onUpdateUser={handleUpdate}
                 onLogout={handleLogout}
                 onStartInterview={handleStartInterview}
               />

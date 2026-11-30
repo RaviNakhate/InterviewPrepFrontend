@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Navigate } from "react-router-dom";
 import {
   User,
   Mail,
@@ -11,22 +10,17 @@ import {
 } from "lucide-react";
 
 export default function ProfilePage({ user, onUpdateUser, onLogout }) {
-  if (!user) {
-    return <Navigate to="/auth" replace />;
-  }
-
-  const [name, setName] = useState(user.name || "");
-  const [experience, setExperience] = useState(user.experience || "Fresher / 0-1 Years");
-  const [skills, setSkills] = useState(
-    user.skills || "Python, FastAPI, React.js, SQL, Tailwind CSS"
-  );
+  const [name, setName] = useState(user?.name || "");
+  const [experience, setExperience] = useState(user?.experience || "");
+  const [skills, setSkills] = useState(user?.skills || "");
   const [saved, setSaved] = useState(false);
+
 
   const handleSaveProfile = (e) => {
     e.preventDefault();
     onUpdateUser({
       ...user,
-      name: name.trim() || user.name,
+      name: name.trim() || user?.name,
       experience,
       skills,
     });
@@ -34,27 +28,29 @@ export default function ProfilePage({ user, onUpdateUser, onLogout }) {
     setTimeout(() => setSaved(false), 3000);
   };
 
+
+
   return (
     <div className="mx-auto max-w-4xl px-6 py-12 text-white">
       {/* Profile Header Card */}
       <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-slate-800 bg-slate-900 p-8 sm:flex-row sm:items-center">
         <div className="flex items-center gap-5">
           <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-indigo-600 text-3xl font-extrabold text-white shadow-lg shadow-indigo-500/25">
-            {user.name?.charAt(0).toUpperCase() || "U"}
+            {user?.name?.charAt(0).toUpperCase() || "U"}
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold">{user.name}</h1>
+              <h1 className="text-2xl font-bold">{user?.name}</h1>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-400">
                 <ShieldCheck className="h-3.5 w-3.5" /> Verified
               </span>
             </div>
             <p className="mt-1 flex items-center gap-2 text-sm text-slate-400">
               <Mail className="h-4 w-4 text-slate-500" />
-              {user.email}
+              {user?.email}
             </p>
             <p className="mt-1 text-xs text-indigo-400">
-              Signed in via {user.provider === "google" ? "Google OAuth" : "Gmail"}
+              Signed in via {user?.provider === "google" ? "Google OAuth" : "Gmail"}
             </p>
           </div>
         </div>
