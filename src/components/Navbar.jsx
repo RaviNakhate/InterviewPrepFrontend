@@ -31,7 +31,7 @@ export default function Navbar({ user, onLogout }) {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
+             "Authorization": `Bearer ${token}`,
           }
         });
         const data = await response.json();
@@ -41,7 +41,7 @@ export default function Navbar({ user, onLogout }) {
           throw new Error(data.detail || "Failed to send message.");
         }
   
-        onUpdateUser(data);
+      onUpdateUser(data);
   
       } catch (error) {
         console.error("Contact API Error:", error);

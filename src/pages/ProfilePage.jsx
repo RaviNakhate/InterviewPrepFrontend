@@ -14,16 +14,49 @@ export default function ProfilePage({ user, onUpdateUser, onLogout }) {
   const [experience, setExperience] = useState(user?.experience || "");
   const [skills, setSkills] = useState(user?.skills || "");
   const [saved, setSaved] = useState(false);
+  const [saveChangeFlag, setSaveChangeFlag] = useState(false);
 
 
-  const handleSaveProfile = (e) => {
+  const handleSaveProfile = async(e) => {
     e.preventDefault();
-    onUpdateUser({
-      ...user,
-      name: name.trim() || user?.name,
-      experience,
-      skills,
+    const token = localStorage.getItem("token");
+    const userId = localStorage.getItem("id");
+
+    if (!token || !userId) {
+          navigate("/");
+          return;
+        }
+
+    setSaveChangeFlag(true)
+    try {
+    const response = await fetch(`http://127.0.0.1:8000/api/profile/${userId}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+
+      },
+      body: JSON.stringify({
+        name: name,
+        experience: experience,
+        skills: skills,
+      }),
     });
+    const data = await response.json();
+
+    if (!response.ok) {
+      setError(data.detail[0].msg);
+      throw new Error(data.detail || "Failed to send message.");
+    }
+
+    onUpdateUser(data);
+
+  } catch (error) {
+    console.error("Contact API Error:", error);
+  } finally {
+    setSaveChangeFlag(false);
+  }
+
     setSaved(true);
     setTimeout(() => setSaved(false), 3000);
   };

@@ -47,12 +47,12 @@ const handleStartInterview = (role) => {
     token: userData.token,
   };
 
-  localStorage.setItem("token", userDetails.token);
-  localStorage.setItem("id", userDetails.id);
-  localStorage.setItem("name", userDetails.name);
-  localStorage.setItem("email", userDetails.email);
-  localStorage.setItem("experience", userDetails.experience);
-  localStorage.setItem("skills", userDetails.skills || "");
+  localStorage.setItem("token", userDetails?.token);
+  localStorage.setItem("id", userDetails?.id);
+  localStorage.setItem("name", userDetails?.name);
+  localStorage.setItem("email", userDetails?.email);
+  localStorage.setItem("experience", userDetails?.experience);
+  localStorage.setItem("skills", userDetails?.skills || "");
 
   setUser(userDetails);
   navigate("/");
@@ -61,10 +61,10 @@ const handleStartInterview = (role) => {
   const handleUpdate = (userData) => {
   const updatedUser = { ...user, ...userData };
 
-  localStorage.setItem("name", userData.name);
-  localStorage.setItem("email", userData.email);
-  localStorage.setItem("experience", userData.experience);
-  localStorage.setItem("skills", userData.skills || "");
+  localStorage.setItem("name", userData?.name);
+  localStorage.setItem("email", userData?.email);
+  localStorage.setItem("experience", userData?.experience);
+  localStorage.setItem("skills", userData?.skills || "");
 
   setUser(updatedUser);
 };

@@ -47,7 +47,7 @@ export default function ContactPage() {
   } catch (error) {
     console.error("Contact API Error:", error);
   } finally {
-    setSendMessageFlag(true);
+    setSendMessageFlag(false);
   }
 };
 
