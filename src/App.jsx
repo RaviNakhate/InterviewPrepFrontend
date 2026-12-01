@@ -58,6 +58,8 @@ const handleStartInterview = (role) => {
   navigate("/");
 };
 
+
+
   const handleUpdate = (userData) => {
   const updatedUser = { ...user, ...userData };
 

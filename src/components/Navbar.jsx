@@ -2,10 +2,12 @@ import { useState, useEffect } from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import { Flame, Sparkles, User, LogOut, Menu, X } from "lucide-react";
 
-export default function Navbar({ user, onLogout }) {
+export default function Navbar({ user, onLogout, onUpdateUser }) {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const url = import.meta.env.VITE_URL;
 
   const navItems = [
     { path: "/", label: "Home" },
@@ -19,15 +21,17 @@ export default function Navbar({ user, onLogout }) {
         const fetchProfile = async () => {
         const token = localStorage.getItem("token");
         const userId = localStorage.getItem("id");
+
+        const isInvalid = (val) => !val || val === "undefined" || val === "null";
   
-        if (!token || !userId) {
-          navigate("/");
+        if (isInvalid(token) || isInvalid(userId)) {
+          onLogout();
           return;
         }
   
         setLoading(true)
         try {
-        const response = await fetch(`http://127.0.0.1:8000/api/profile/${userId}`, {
+        const response = await fetch(`${url}/api/profile/${userId}`, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
@@ -37,7 +41,6 @@ export default function Navbar({ user, onLogout }) {
         const data = await response.json();
   
         if (!response.ok) {
-          setError(data.detail);
           throw new Error(data.detail || "Failed to send message.");
         }
   
@@ -49,6 +52,7 @@ export default function Navbar({ user, onLogout }) {
             setLoading(false);
       }
       };
+      
   
       fetchProfile();
     }, [user]);

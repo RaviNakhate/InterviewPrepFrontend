@@ -16,6 +16,8 @@ export default function ProfilePage({ user, onUpdateUser, onLogout }) {
   const [saved, setSaved] = useState(false);
   const [saveChangeFlag, setSaveChangeFlag] = useState(false);
 
+  const url = import.meta.env.VITE_URL;
+
 
   const handleSaveProfile = async(e) => {
     e.preventDefault();
@@ -29,7 +31,7 @@ export default function ProfilePage({ user, onUpdateUser, onLogout }) {
 
     setSaveChangeFlag(true)
     try {
-    const response = await fetch(`http://127.0.0.1:8000/api/profile/${userId}`, {
+    const response = await fetch(`${url}/api/profile/${userId}`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",

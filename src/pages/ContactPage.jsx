@@ -12,13 +12,15 @@ export default function ContactPage() {
   const [error, setError] = useState("");
   const [sendMessageFlag,setSendMessageFlag] = useState(false);
 
+  const url = import.meta.env.VITE_URL;
+
   const handleSubmit = async (e) => {
   e.preventDefault();
   if (!formData.name || !formData.email || !formData.message) return;
 
   setSendMessageFlag(true);
   try {
-    const response = await fetch("http://127.0.0.1:8000/api/contact", {
+    const response = await fetch(`${url}/api/contact`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

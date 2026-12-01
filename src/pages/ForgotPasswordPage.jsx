@@ -10,11 +10,12 @@ import {
   CheckCircle2,
   Send,
   ArrowLeft,
+  LoaderCircle
 } from "lucide-react";
-import { NavLink, Link } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 
-export default function ForgotPasswordPage({ onSwitchToLogin }) {
-  const [step, setStep] = useState(1); // 1: Email, 2: Verify OTP, 3: Reset Password
+export default function ForgotPasswordPage() {
+  const [step, setStep] = useState(3); // 1: Email, 2: Verify OTP, 3: Reset Password
   const [email, setEmail] = useState("");
   const [otpInput, setOtpInput] = useState("");
   const [generatedOtp, setGeneratedOtp] = useState("");
@@ -23,41 +24,96 @@ export default function ForgotPasswordPage({ onSwitchToLogin }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
+  const [sendOtpFlag,setSendOtpFlag] = useState(false);
+  const [verifyOtpFlag,setVerifyOtpFlag] = useState(false);
+  const [updatePasswordFlag,setUpdatePasswordFlag] = useState(false);
+  const url = import.meta.env.VITE_URL;
+    const navigate = useNavigate();
+  
 
-  const handleSendResetOtp = (e) => {
+  const handleSendResetOtp = async (e) => {
     e.preventDefault();
     setError("");
-    setStatusMessage("");
 
-    const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedEmail.endsWith("@gmail.com")) {
-      setError("Please enter a valid @gmail.com address.");
+    setEmail(email.trim().toLowerCase());
+    if (!email.endsWith("@gmail.com") || email.split("@")[0].length < 1) {
+      setError("Please enter a valid @gmail.com.");
       return;
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    setGeneratedOtp(code);
+    setSendOtpFlag(true);
+    try {
+    const response = await fetch(`${url}/api/auth/forgot-password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: email.trim(),
+        mode: "send_otp",
+      }),
+    });
+    const data = await response.json();
+
+    if (!response.ok) {
+      setError(data.detail);
+      throw new Error(data.detail || "Failed to send message.");
+    }
+
     setOtpInput("");
     setStep(2);
-    setStatusMessage(`Reset OTP sent to ${trimmedEmail} (Demo OTP: ${code})`);
-  };
+    setStatusMessage(`Reset OTP sent to ${email}`);
 
-  const handleVerifyResetOtp = (e) => {
+  } catch (error) {
+    console.error("Contact API Error:", error);
+  } finally {
+    setSendOtpFlag(false)
+  }
+
+};
+
+
+  const handleVerifyResetOtp = async (e) => {
     e.preventDefault();
+    setStatusMessage("");
     setError("");
 
-    if (otpInput.trim() !== generatedOtp) {
-      setError("Invalid OTP. Please enter the 6-digit code sent to your Gmail.");
-      return;
+    setVerifyOtpFlag(true);
+    try {
+    const response = await fetch(`${url}/api/auth/forgot-password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: email.trim(),
+        mode: "verify_otp",
+        otp: otpInput
+      }),
+    });
+    const data = await response.json();
+
+    if (!response.ok) {
+      setError(data.detail);
+      throw new Error(data.detail || "Failed to send message.");
     }
 
     setStep(3);
     setStatusMessage("OTP verified! Create your new password below.");
+
+  } catch (error) {
+    console.error("Contact API Error:", error);
+  } finally {
+    setVerifyOtpFlag(false)
+  }
   };
 
-  const handleResetPassword = (e) => {
+
+
+  const handleResetPassword = async(e) => {
     e.preventDefault();
     setError("");
+    setStatusMessage("");
 
     if (newPassword.length < 6) {
       setError("New password must be at least 6 characters long.");
@@ -69,11 +125,39 @@ export default function ForgotPasswordPage({ onSwitchToLogin }) {
       return;
     }
 
-    // Ready to connect to FastAPI password reset endpoint in Phase 2
-    setStatusMessage("Password reset successfully! Redirecting to login...");
-    setTimeout(() => {
-      onSwitchToLogin();
+    setUpdatePasswordFlag(true)
+
+    // API call
+    try {
+    const response = await fetch(`${url}/api/auth/forgot-password`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: email.trim(),
+        password: newPassword.trim(),
+        mode: "reset_password",
+      }),
+    });
+    const data = await response.json();
+
+    if (!response.ok) {
+      setError(data.detail);
+      throw new Error(data.detail || "Failed to send message.");
+    }
+
+   setStatusMessage("Password reset successfully! Redirecting to login...");
+   setTimeout(() => {
+      navigate("/");
     }, 1500);
+
+  } catch (error) {
+    console.error("Contact API Error:", error);
+  } finally {
+    setUpdatePasswordFlag(false)
+  }
+
   };
 
   return (
@@ -132,8 +216,15 @@ export default function ForgotPasswordPage({ onSwitchToLogin }) {
               type="submit"
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-500"
             >
-              <Send className="h-4 w-4" />
-              Send Reset OTP
+            { sendOtpFlag?
+                  <LoaderCircle className="animate-spin h-4 w-4 text-primary" />: 
+                  <>
+                    <Send className="h-4 w-4" />
+                    Send Reset OTP
+                  </>
+            }
+
+              
             </button>
           </form>
         )}
@@ -162,9 +253,12 @@ export default function ForgotPasswordPage({ onSwitchToLogin }) {
             <button
               type="submit"
               disabled={otpInput.length < 6}
-              className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex items-center justify-center w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Verify OTP
+              { verifyOtpFlag?
+                  <LoaderCircle className="animate-spin h-4 w-4 text-primary" />: 
+                  <>Verify OTP</>
+              }
             </button>
 
             <button
@@ -228,9 +322,12 @@ export default function ForgotPasswordPage({ onSwitchToLogin }) {
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-500"
+              className="flex items-center justify-center w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-500"
             >
-              Update Password
+              { updatePasswordFlag?
+                  <LoaderCircle className="animate-spin h-4 w-4 text-primary" />: 
+                  <> Update Password</>
+              }
             </button>
           </form>
         )}

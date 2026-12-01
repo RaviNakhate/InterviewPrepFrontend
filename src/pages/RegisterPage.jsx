@@ -13,6 +13,8 @@ import {
   LoaderCircle 
 } from "lucide-react";
 import { useNavigate, Link } from "react-router-dom";
+import { GoogleOAuthProvider, GoogleLogin } from "@react-oauth/google";
+
 
 export default function RegisterPage({ onAuthSuccess, onSwitchToLogin }) {
   const navigate = useNavigate();
@@ -22,6 +24,7 @@ export default function RegisterPage({ onAuthSuccess, onSwitchToLogin }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [sucess, setSucess] = useState();
+  const [googleCredential, setGoogleCredential] = useState("");
 
   // OTP states
   const [otpInput, setOtpInput] = useState("");
@@ -30,12 +33,16 @@ export default function RegisterPage({ onAuthSuccess, onSwitchToLogin }) {
   const [sendOtpFlag,setSendOtpFlag] = useState(false)
   const [verifyFlag,setVerifyFlag] = useState(false)
   const [registerFlag,setRegisterFlag] = useState(false)
+  const [isGoogleLoadingFlag,SetIsGoogleLoadingFlag] = useState(false);
 
   const resetOtpState = () => {
     setOtpInput("");
     setOtpSent(false);
     setOtpVerified(false);
   };
+
+  const url = import.meta.env.VITE_URL;
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
   const handleSendOtp = async() => {
     setError("");
@@ -48,7 +55,7 @@ export default function RegisterPage({ onAuthSuccess, onSwitchToLogin }) {
 
     setSendOtpFlag(true);
     try {
-    const response = await fetch("http://127.0.0.1:8000/api/auth", {
+    const response = await fetch(`${url}/api/auth`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -82,7 +89,7 @@ export default function RegisterPage({ onAuthSuccess, onSwitchToLogin }) {
     setSucess(false)
     setVerifyFlag(true)
      try {
-    const response = await fetch("http://127.0.0.1:8000/api/auth", {
+    const response = await fetch(`${url}/api/auth`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -143,7 +150,7 @@ export default function RegisterPage({ onAuthSuccess, onSwitchToLogin }) {
 
     // API call
     try {
-    const response = await fetch("http://127.0.0.1:8000/api/auth", {
+    const response = await fetch(`${url}/api/auth`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -163,29 +170,44 @@ export default function RegisterPage({ onAuthSuccess, onSwitchToLogin }) {
     }
 
     navigate("/login");
-    /* onAuthSuccess({
-      name: displayName,
-      email: trimmedEmail,
-      provider: "gmail",
-    }); */
 
   } catch (error) {
     console.error("Contact API Error:", error);
+  } finally {
+    setRegisterFlag(false)
   }
-  setRegisterFlag(false)
-
-  };
-
+  
+};
 
 
-  const handleGoogleSignup = () => {
-    setError("");
-    onAuthSuccess({
-      name: "Candidate (Google)",
-      email: "candidate@gmail.com",
-      provider: "google",
+
+const sendGoogleToken = async (token) => {
+  setError("");
+
+  try {
+    SetIsGoogleLoadingFlag(true);
+    const response = await fetch(`${url}/api/auth/google`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ credential: token }),
     });
-  };
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      setError(data.detail || "Google sign-up failed.");
+      throw new Error(data.detail || "Google sign-up failed.");
+    }
+
+    onAuthSuccess(data);
+  } catch (error) {
+    console.error("Google Auth Error:", error);
+  } finally {
+    SetIsGoogleLoadingFlag(false);
+  }
+};
 
   return (
     <div className="flex min-h-[82vh] items-center justify-center px-6 py-12 text-white">
@@ -201,32 +223,39 @@ export default function RegisterPage({ onAuthSuccess, onSwitchToLogin }) {
           </p>
         </div>
 
-        {/* Sign up with Google Button */}
-        <button
-          type="button"
-          onClick={handleGoogleSignup}
-          className="mt-6 flex w-full items-center justify-center gap-3 rounded-xl border border-slate-700 bg-white px-4 py-2.5 text-sm font-semibold text-slate-900 transition hover:bg-slate-100"
-        >
-          <svg className="h-5 w-5" viewBox="0 0 24 24">
-            <path
-              fill="#4285F4"
-              d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-            />
-            <path
-              fill="#34A853"
-              d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.1.74-2.51 1.18-4.22 1.18-3.24 0-5.99-2.19-6.97-5.13H1.02v3.14C3.05 21.2 7.24 24 12 24Z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M5.03 14.04c-.25-.74-.39-1.54-.39-2.36 0-.82.14-1.62.39-2.36V6.18H1.02C.37 7.47 0 8.93 0 10.48s.37 3.01 1.02 4.3l4.01-3.14Z"
-            />
-            <path
-              fill="#EA4335"
-              d="M12 4.75c1.79 0 3.41.62 4.68 1.82l3.51-3.51C18.07 1.19 15.3 0 12 0 7.24 0 3.05 2.8 1.02 6.82l4.01 3.14c.98-2.94 3.73-5.21 6.97-5.21Z"
-            />
-          </svg>
-          Sign up with Google
-        </button>
+      {/* Sign up with Google Button */}
+        <GoogleOAuthProvider clientId={googleClientId}>
+            <div className="w-full flex justify-center my-5.5">
+              {isGoogleLoadingFlag ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="w-[350px] h-10 flex items-center justify-center rounded-full border border-gray-300 bg-gray-50 text-sm font-medium text-gray-700"
+          >
+            <LoaderCircle className="animate-spin h-4 w-4 text-primary" />
+          </div>
+        ) : (
+         <GoogleLogin
+                onSuccess={(credentialResponse) => {
+                  const token = credentialResponse.credential;
+                  if (token) {
+                    sendGoogleToken(token);
+                  }
+                }}
+                onError={() => {
+                  setError("Google login failed.");
+                }}
+                theme="outline"        // "outline" | "filled_blue" | "filled_black"
+                size="large"           // "large" | "medium" | "small"
+                shape="pill"           // "rectangular" | "pill" | "circle" | "square"
+                text="signup_with"     // "signin_with" | "signup_with" | "continue_with" | "signin"
+                logo_alignment="left"  // "left" | "center"
+                width="350"            // numeric pixel width (up to 400)
+              />
+        )}
+            </div>
+        </GoogleOAuthProvider>
+
 
         {/* Divider */}
         <div className="my-6 flex items-center gap-3">
