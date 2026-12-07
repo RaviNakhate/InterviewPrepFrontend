@@ -42,6 +42,7 @@ const PAUSE_GRACE_SECONDS = 30;
 const MAX_SCREEN_WARNINGS = 3;
 
 export default function InterviewRoomPage({ role, onExit, onViewProgress }) {
+  const url = import.meta.env.VITE_URL;
   const questions = QUESTION_BANK[role] || QUESTION_BANK.default;
 
   const [stage, setStage] = useState("lobby"); // "lobby" | "live" | "paused" | "terminated" | "summary"
@@ -320,6 +321,31 @@ export default function InterviewRoomPage({ role, onExit, onViewProgress }) {
       if (poller) clearInterval(poller);
     };
   }, [stage, pauseReason]);
+
+
+  // call questions
+ /*  useEffect(() => {
+    const token = localStorage.getItem("token");
+
+
+      console.log("run")
+      const fetchQuestions = async () => {
+        const res = await fetch(`${url}/api/questions`, {
+          method: 'POST',
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+          },
+          body: JSON.stringify({ title: 'python programming' }),
+        });
+        console.log(data);
+        const data = await res.json();
+        setQuestionList(data.questions); // Sets the array of 10 strings
+      };
+
+      fetchQuestions();
+    }, []);  */
+
 
   const resumeWithStream = async (restoredStream) => {
     await enterFullscreenAndLockKeys();
@@ -605,6 +631,7 @@ export default function InterviewRoomPage({ role, onExit, onViewProgress }) {
       />
     );
   }
+
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-slate-950 text-white select-none">

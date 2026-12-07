@@ -32,7 +32,7 @@ export default function App() {
   };
 });
 
-const [selectedRole, setSelectedRole] = useState("Python & FastAPI Developer");
+const [selectedRole, setSelectedRole] = useState("Python Programming");
 
 
 const handleStartInterview = (role) => {
